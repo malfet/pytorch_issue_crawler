@@ -214,6 +214,17 @@ Tested on torch 2.16.0.dev20261115 (nightly), macOS 27.2.1, Apple M4 Pro, and bi
 
 - **#130430** (`aten::_linalg_solve_ex.result` not implemented for MPS, from ComfyUI KolorsSampler), closed completed at the maintainer's request. MPS dispatch `_linalg_solve_ex_out_mps` added by **#146531** (2.7.0). On nightly 20261115 with warnings as errors, batched solve matches CPU (1.8e-6) and `solve_ex` info is 0.
 
+## 2026-11-19 (proposed only, nothing closed yet)
+
+- **#203803 → #184280** (proposed). Both: `num_groups=0` hits a raw `ZeroDivisionError` from Python-side `//`/`%` before native validation (`F.group_norm` vs the `nn.GroupNorm` ctor). The only fix PR for #184280 (#184641) is closed unmerged, so one PR checking `num_groups > 0` in both places resolves both. TF-IDF 0.51.
+- **PR #102148** (maxpool3d on MPS, last commit 2023-05) proposed for closing as superseded. Its issue #100674 was closed completed in 2025-06, and main has `max_pool3d_with_indices_*_mps`.
+- **PR #187748** (MPS reduced-Q `linalg.qr`) proposed for closing as superseded. Its issue #187567 was fixed by #198732 (landed as 4d19930b18f), and the reporter confirmed the fix on 2.15 nightly. PR is labeled Stale.
+- **PR #195278** (MPS `linalg_eig`/`eigvals`) proposed for closing as superseded by #201244 (`f0a17dd7cbf`, landed 2026-10-29).
+- **PR #195273** (draft, MPS `adaptive_avg_pool3d`) proposed for closing as superseded by #201754 (`c0d2d8b86be`, landed).
+- **PR #193895** (MPS index_fill_/index_reduce_ index validation) proposed for closing. Its issues #189969/#189970 were closed 2026-09-25 as dups of the ☂️ #195547, with a comment that per-op TORCH_CHECK PRs are not the fix being sought.
+- **PR #186540 vs #197014** (MPS `segment_reduce`, different authors) **closed #186540 on GitHub (2026-11-19)** with a comment pointing to #197014 and inviting a backward-pass follow-up. Reasoning: close the older #186540 (Stale, last commit 2026-07-12) in favor of the active #197014. Caveat: #197014 is forward-only and #186540 also has backward.
+- **PR #198564 vs #202957** (expose the MPS Metal SDPA kernel as the flash-attention backend) proposed: close the older #198564 (last commit 2026-09-26, lint failing) in favor of #202957, which fixes #202724.
+
 ## 2026-11-23
 
 - **#206082 → #206094** and **#206095 → #206094**, both closed on GitHub as DUPLICATE at the maintainer's request. All three come from one reporter (munianqianluo) in a single batch, use the same template and the same repro (x=1.17549e-38, n=1.251e12, float32 CUDA), and all describe a kernel hang. #206082 is `shifted_chebyshev_polynomial_t`, #206094 is its `.out` overload, and #206095 is `shifted_chebyshev_polynomial_u`. I kept #206094 even though it is newer, because it is assigned to malfet and carries the diagnosis comment and the `topic: fuzzer` label. Shared root verified in `aten/src/ATen/native/Math.h`: in both `_t_forward` and `_u_forward`, `x + x - 1` rounds to -1.0, so the `|2x-1| < 1` closed form is skipped. The recurrence then stays bounded at x=-1, so the isnan early exit added by #157464 never fires and the loop runs about 1e12 iterations. One fix (a degree bound, or a closed form at |2x-1| == 1) resolves both. No labels ported; `triage review` on #206095 was intentionally not ported.
