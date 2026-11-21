@@ -216,7 +216,7 @@ Tested on torch 2.16.0.dev20261115 (nightly), macOS 27.2.1, Apple M4 Pro, and bi
 
 ## 2026-11-19 (proposed only, nothing closed yet)
 
-- **#203803 → #184280** (proposed). Both: `num_groups=0` hits a raw `ZeroDivisionError` from Python-side `//`/`%` before native validation (`F.group_norm` vs the `nn.GroupNorm` ctor). The only fix PR for #184280 (#184641) is closed unmerged, so one PR checking `num_groups > 0` in both places resolves both. TF-IDF 0.51.
+- **#203803 → #184280** (**closed on GitHub 2026-11-20** as DUPLICATE via `close_duplicate.py`; no labels to port, since #184280 already has all of #203803's). Both: `num_groups=0` hits a raw `ZeroDivisionError` from Python-side `//`/`%` before native validation (`F.group_norm` vs the `nn.GroupNorm` ctor). The only fix PR for #184280 (#184641) is closed unmerged, so one PR checking `num_groups > 0` in both places resolves both. TF-IDF 0.51.
 - **PR #102148** (maxpool3d on MPS, last commit 2023-05) proposed for closing as superseded. Its issue #100674 was closed completed in 2025-06, and main has `max_pool3d_with_indices_*_mps`.
 - **PR #187748** (MPS reduced-Q `linalg.qr`) proposed for closing as superseded. Its issue #187567 was fixed by #198732 (landed as 4d19930b18f), and the reporter confirmed the fix on 2.15 nightly. PR is labeled Stale.
 - **PR #195278** (MPS `linalg_eig`/`eigvals`) proposed for closing as superseded by #201244 (`f0a17dd7cbf`, landed 2026-10-29).
