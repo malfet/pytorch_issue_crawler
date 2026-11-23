@@ -213,3 +213,7 @@ Tested on torch 2.16.0.dev20261115 (nightly), macOS 27.2.1, Apple M4 Pro, and bi
 ## 2026-11-17
 
 - **#130430** (`aten::_linalg_solve_ex.result` not implemented for MPS, from ComfyUI KolorsSampler), closed completed at the maintainer's request. MPS dispatch `_linalg_solve_ex_out_mps` added by **#146531** (2.7.0). On nightly 20261115 with warnings as errors, batched solve matches CPU (1.8e-6) and `solve_ex` info is 0.
+
+## 2026-11-23
+
+- **#206082 → #206094** and **#206095 → #206094**, both closed on GitHub as DUPLICATE at the maintainer's request. All three come from one reporter (munianqianluo) in a single batch, use the same template and the same repro (x=1.17549e-38, n=1.251e12, float32 CUDA), and all describe a kernel hang. #206082 is `shifted_chebyshev_polynomial_t`, #206094 is its `.out` overload, and #206095 is `shifted_chebyshev_polynomial_u`. I kept #206094 even though it is newer, because it is assigned to malfet and carries the diagnosis comment and the `topic: fuzzer` label. Shared root verified in `aten/src/ATen/native/Math.h`: in both `_t_forward` and `_u_forward`, `x + x - 1` rounds to -1.0, so the `|2x-1| < 1` closed form is skipped. The recurrence then stays bounded at x=-1, so the isnan early exit added by #157464 never fires and the loop runs about 1e12 iterations. One fix (a degree bound, or a closed form at |2x-1| == 1) resolves both. No labels ported; `triage review` on #206095 was intentionally not ported.
