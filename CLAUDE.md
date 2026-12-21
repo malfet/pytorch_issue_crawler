@@ -75,6 +75,29 @@ Verify the target is still open before reusing it. Current standing canonicals:
   on invalid input (a check *does* fire, it is just the wrong kind — that wants
   its own umbrella), and checks that exist but compute the wrong bound
   (e.g. #136719's `div_rtn` int truncation), which stay open on their own merits.
+- **Validation lost in the compiled path** (eager raises; `torch.compile`,
+  Inductor, export or AOTInductor accepts the input and then crashes, reads out
+  of bounds, or returns wrong data) → ☂️ **#197554** ("[PT2] Validation lost";
+  its title has no ☂️, so search for it by number). If eager fails the same way,
+  it belongs on #195547 instead. See the mixed-dtype rule below before routing
+  anything here.
+
+**Mixed-dtype or extra-dtype support in compile is a bug only if the result is
+wrong.** Eager may accept only matching dtypes (e.g. `F.conv2d(float32 input,
+float16 weight)` raises), while `torch.compile`/export/AOTInductor accepts
+`bf16 + fp16` or `fp32 + fp16` and promotes. That is **expected behavior**,
+not lost validation, as long as the output is correct: intermediates are
+accumulated in at least fp32 and the result matches eager run on inputs
+explicitly cast to the promoted dtype. Fusing away the casts and not
+materializing upcast intermediates is what `torch.compile` is for. Before
+deciding, check the compiled output against a **float64 reference** and against
+eager on upcast inputs. If the error is at the output dtype's ULP level, close
+as **not planned** (expected behavior) and post the numbers. It **is** a bug
+(→ #197554) when the extra dtype is handled incorrectly: truncated
+(bool/int silently cast to float or back), accumulated in low precision,
+overflowed, or crashed. Prior art: #209517 (export/AOTI accepts
+`conv2d(fp32, fp16/bf16)`; output matches the fp64 reference as closely as eager
+fp32 does).
 
 For "CPU vs GPU inconsistency" / precision / overflow reports, verify against a
 **float64 ground truth** before closing as expected behavior: confirm the diff
